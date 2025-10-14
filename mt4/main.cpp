@@ -11,6 +11,7 @@
 #include <sstream>
 const char kWindowTitle[] = "LE2D_12_タケウチ_ハルカ";
 
+
 static const int kRowHeight = 20;
 static const int kColumnWidth = 60;
 void MatrixScreenPrintf(int x, int y, const Matrix4x4& matrix, const char* label) {
