@@ -9,3 +9,5 @@ struct Vector3 final {
 struct Matrix4x4 final {
 	float m[4][4];
 };
+
+inline Vector3 operator-(const Vector3& v) { return {-v.x, -v.y, -v.z}; }

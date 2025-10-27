@@ -9,7 +9,9 @@
 #include <iomanip>
 #include <string>
 #include <sstream>
+#include <algorithm>
 const char kWindowTitle[] = "LE2D_12_タケウチ_ハルカ";
+
 
 static const int kRowHeight = 20;
 static const int kColumnWidth = 60;
@@ -332,6 +334,52 @@ Matrix4x4 MakeRotateMatrix(const Vector3& axis, float angle) {
 	return result;
 }
 
+// 単位行列
+Matrix4x4 MakeIdentityMatrix() {
+	Matrix4x4 result = {};
+	result.m[0][0] = 1.0f;
+	result.m[0][1] = 0.0f;
+	result.m[0][2] = 0.0f;
+	result.m[0][3] = 0.0f;
+	result.m[1][0] = 0.0f;
+	result.m[1][1] = 1.0f;
+	result.m[1][2] = 0.0f;
+	result.m[1][3] = 0.0f;
+	result.m[2][0] = 0.0f;
+	result.m[2][1] = 0.0f;
+	result.m[2][2] = 1.0f;
+	result.m[2][3] = 0.0f;
+	result.m[3][0] = 0.0f;
+	result.m[3][1] = 0.0f;
+	result.m[3][2] = 0.0f;
+	result.m[3][3] = 1.0f;
+	return result;
+}
+
+// ある方向ベクトルから別の方向ベクトルへ向ける回転行列
+Matrix4x4 DirectionToDirection(const Vector3& from, const Vector3& to) {
+	Vector3 f = Normalize(from);
+	Vector3 t = Normalize(to);
+	float cosTheta = std::clamp(Dot(f, t), -1.0f, 1.0f);
+	if (cosTheta >= 1.0f) {
+		// 同じ方向の場合、単位行列を返す
+		return MakeIdentityMatrix();
+	} else if (cosTheta <= -1.0f) {
+		// 逆方向の場合、任意の垂直な軸で180度回転
+		Vector3 arbitraryAxis = {1.0f, 0.0f, 0.0f};
+		if (std::abs(f.x) > 0.9f) {
+			arbitraryAxis = {0.0f, 1.0f, 0.0f};
+		}
+		Vector3 rotationAxis = Normalize(Cross(f, arbitraryAxis));
+		return MakeRotateMatrix(rotationAxis, static_cast<float>(M_PI));
+	} else {
+		Vector3 rotationAxis = Normalize(Cross(f, t));
+		float angle = std::acos(cosTheta);
+		return MakeRotateMatrix(rotationAxis, angle);
+	}
+}
+
+
 // Windowsアプリでのエントリーポイント(main関数)
 int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 
@@ -342,8 +390,14 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 	char keys[256] = {0};
 	char preKeys[256] = {0};
 
-	Vector3 axis = Normalize({1.0f, 1.0f, 1.0f});
-	float angle = 0.44f;
+	Vector3 from0 = Normalize(Vector3{1.0f, 0.7f, 0.5f});
+	Vector3 to0 = from0;
+	Vector3 from1 = Normalize (Vector3{-0.6f, 0.9f, 0.2f});
+	Vector3 to1 = Normalize(Vector3{0.4f, 0.7f, -0.5f});
+	Matrix4x4 rotateMatrix0 = 
+		DirectionToDirection(Normalize(Vector3{1.0f, 0.0f, 0.0f}), Normalize(Vector3{-1.0f, 0.0f, 0.0f}));
+	Matrix4x4 rotateMatrix1 = DirectionToDirection(from0, to0);
+	Matrix4x4 rotateMatrix2 = DirectionToDirection(from1, to1);
 
 	// ウィンドウの×ボタンが押されるまでループ
 	while (Novice::ProcessMessage() == 0) {
@@ -357,8 +411,11 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 		///
 		/// ↓更新処理ここから
 		///
-		Matrix4x4 rotateMatrix = MakeRotateMatrix(axis, angle);
-		MatrixScreenPrintf(0, 0, rotateMatrix, "rotateMatrix");
+		
+	    MatrixScreenPrintf(0, 20, rotateMatrix0, "rotateMatrix0");
+	    MatrixScreenPrintf(0, kRowHeight * 5 + 20, rotateMatrix1, "rotateMatrix1");
+		MatrixScreenPrintf(0, kRowHeight * 10 + 20, rotateMatrix2, "rotateMatrix2");
+
 		///
 		/// ↑更新処理ここまで
 		///
