@@ -379,6 +379,62 @@ Matrix4x4 DirectionToDirection(const Vector3& from, const Vector3& to) {
 	}
 }
 
+// クォータニオンの積
+Quaternion Multiply(const Quaternion& lhs, const Quaternion& rhs) {
+	Quaternion result;
+	result.w = lhs.w * rhs.w - lhs.x * rhs.x - lhs.y * rhs.y - lhs.z * rhs.z;
+	result.x = lhs.w * rhs.x + lhs.x * rhs.w + lhs.y * rhs.z - lhs.z * rhs.y;
+	result.y = lhs.w * rhs.y - lhs.x * rhs.z + lhs.y * rhs.w + lhs.z * rhs.x;
+	result.z = lhs.w * rhs.z + lhs.x * rhs.y - lhs.y * rhs.x + lhs.z * rhs.w;
+	return result;
+}
+
+// 単位クォータニオンを返す
+Quaternion IdentityQuaternion() {
+	Quaternion result;
+	result.w = 1.0f;
+	result.x = 0.0f;
+	result.y = 0.0f;
+	result.z = 0.0f;
+	return result;
+}
+
+// 共役クォータニオンを返す
+Quaternion Conjugate(const Quaternion& quaternion) {
+	Quaternion result;
+	result.w = quaternion.w;
+	result.x = -quaternion.x;
+	result.y = -quaternion.y;
+	result.z = -quaternion.z;
+	return result;
+}
+
+// クォータニオンのnormを返す
+float Norm(const Quaternion& quaternion) { return std::sqrt(quaternion.w * quaternion.w + quaternion.x * quaternion.x + quaternion.y * quaternion.y + quaternion.z * quaternion.z); }
+
+// 正規化したクォータニオンを返す
+Quaternion Normalize(const Quaternion& quaternion) {
+	float norm = Norm(quaternion);
+	Quaternion result;
+	result.w = quaternion.w / norm;
+	result.x = quaternion.x / norm;
+	result.y = quaternion.y / norm;
+	result.z = quaternion.z / norm;
+	return result;
+}
+
+// 逆クォータニオンを返す
+Quaternion Inverse(const Quaternion& quaternion) {
+	Quaternion conjugate = Conjugate(quaternion);
+	float normSquared = quaternion.w * quaternion.w + quaternion.x * quaternion.x + quaternion.y * quaternion.y + quaternion.z * quaternion.z;
+	Quaternion result;
+	result.w = conjugate.w / normSquared;
+	result.x = conjugate.x / normSquared;
+	result.y = conjugate.y / normSquared;
+	result.z = conjugate.z / normSquared;
+	return result;
+}
+
 
 // Windowsアプリでのエントリーポイント(main関数)
 int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
@@ -390,14 +446,15 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 	char keys[256] = {0};
 	char preKeys[256] = {0};
 
-	Vector3 from0 = Normalize(Vector3{1.0f, 0.7f, 0.5f});
-	Vector3 to0 = from0;
-	Vector3 from1 = Normalize (Vector3{-0.6f, 0.9f, 0.2f});
-	Vector3 to1 = Normalize(Vector3{0.4f, 0.7f, -0.5f});
-	Matrix4x4 rotateMatrix0 = 
-		DirectionToDirection(Normalize(Vector3{1.0f, 0.0f, 0.0f}), Normalize(Vector3{-1.0f, 0.0f, 0.0f}));
-	Matrix4x4 rotateMatrix1 = DirectionToDirection(from0, to0);
-	Matrix4x4 rotateMatrix2 = DirectionToDirection(from1, to1);
+	Quaternion q1 = {2.0f, 3.0f, 4.0f, 1.0f};
+	Quaternion q2 = {1.0f, 3.0f, 5.0f, 2.0f};
+	Quaternion identity = IdentityQuaternion();
+	Quaternion conj = Conjugate(q1);
+	Quaternion inv = Inverse(q1);
+	Quaternion normal = Normalize(q1);
+	Quaternion mul1 = Multiply(q1, q2);
+	Quaternion mul2 = Multiply(q2, q1);
+	float norm = Norm(q1);
 
 	// ウィンドウの×ボタンが押されるまでループ
 	while (Novice::ProcessMessage() == 0) {
@@ -412,9 +469,21 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 		/// ↓更新処理ここから
 		///
 		
-	    MatrixScreenPrintf(0, 20, rotateMatrix0, "rotateMatrix0");
-	    MatrixScreenPrintf(0, kRowHeight * 5 + 20, rotateMatrix1, "rotateMatrix1");
-		MatrixScreenPrintf(0, kRowHeight * 10 + 20, rotateMatrix2, "rotateMatrix2");
+	    Novice::ScreenPrintf(0, 20, "%.2f  %.2f  %.2f  %.2f", identity.x, identity.y, identity.z, identity.w);
+		Novice::ScreenPrintf(0, kRowHeight * 2, "%.2f  %.2f  %.2f  %.2f", conj.x, conj.y, conj.z, conj.w);
+		Novice::ScreenPrintf(0, kRowHeight * 3, "%.2f  %.2f  %.2f  %.2f", inv.x, inv.y, inv.z, inv.w);
+		Novice::ScreenPrintf(0, kRowHeight * 4, "%.2f  %.2f  %.2f  %.2f", normal.x, normal.y,normal.z, normal.w);
+		Novice::ScreenPrintf(0, kRowHeight * 5, "%.2f  %.2f  %.2f  %.2f", mul1.x,mul1.y,mul1.z,mul1.w);
+		Novice::ScreenPrintf(0, kRowHeight * 6, "%.2f  %.2f  %.2f  %.2f", mul2.x, mul2.y, mul2.z, mul2.w);
+		Novice::ScreenPrintf(0, kRowHeight * 7, "%.2f", norm);
+
+		Novice::ScreenPrintf(300,kRowHeight * 1,": identity");
+		Novice::ScreenPrintf(300,kRowHeight * 2,": conj");
+		Novice::ScreenPrintf(300,kRowHeight * 3,": inv");
+		Novice::ScreenPrintf(300,kRowHeight * 4,": normal");
+		Novice::ScreenPrintf(300,kRowHeight * 5,": mul1");
+		Novice::ScreenPrintf(300,kRowHeight * 6,": mul2");
+		Novice::ScreenPrintf(300,kRowHeight * 7,": norm");
 
 		///
 		/// ↑更新処理ここまで
