@@ -26,6 +26,18 @@ void MatrixScreenPrintf(int x, int y, const Matrix4x4& matrix, const char* label
 	}
 }
 
+void QuaternionScreenPrintf(int x, int y, const Quaternion& q, const char* label = "Q") {
+	char buf[128];
+	sprintf_s(buf, "%s: (%.2f, %.2f, %.2f, %.2f)", label, q.x, q.y, q.z, q.w);
+	Novice::ScreenPrintf(x, y, buf);
+}
+
+void VectorScreenPrintf(int x, int y, const Vector3& v, const char* label = "Vec3") {
+	char buf[128];
+	sprintf_s(buf, "%s: (%.2f, %.2f, %.2f)", label, v.x, v.y, v.z);
+	Novice::ScreenPrintf(x, y, buf);
+}
+
 Matrix4x4 Multiply(const Matrix4x4& m1, const Matrix4x4& m2) {
 	Matrix4x4 result = {};
 	for (int i = 0; i < 4; ++i) {
@@ -435,6 +447,59 @@ Quaternion Inverse(const Quaternion& quaternion) {
 	return result;
 }
 
+// 任意軸回転を表すクォータニオンの生成
+Quaternion MakeRotateAxisAngleQuaternion(const Vector3& axis, float angle) {
+	Vector3 n = Normalize(axis);
+	float halfAngle = angle / 2.0f;
+	Quaternion result;
+	result.w = std::cos(halfAngle);
+	result.x = n.x * std::sin(halfAngle);
+	result.y = n.y * std::sin(halfAngle);
+	result.z = n.z * std::sin(halfAngle);
+	return result;
+}
+
+// ベクトルをクォータニオンで回転させた結果のベクトルを求める
+Vector3 RotateVector(const Vector3& vector, const Quaternion& quaternion) {
+	Quaternion p;
+	p.w = 0.0f;
+	p.x = vector.x;
+	p.y = vector.y;
+	p.z = vector.z;
+	Quaternion qConjugate = Conjugate(quaternion);
+	Quaternion rotatedP = Multiply(Multiply(quaternion, p), qConjugate);
+	Vector3 result;
+	result.x = rotatedP.x;
+	result.y = rotatedP.y;
+	result.z = rotatedP.z;
+	return result;
+}
+
+// クォータニオンから回転行列を求める
+Matrix4x4 MakeRotateQuaternionToMatrix(const Quaternion& quaternion) {
+	Matrix4x4 result = {};
+	float w = quaternion.w;
+	float x = quaternion.x;
+	float y = quaternion.y;
+	float z = quaternion.z;
+	result.m[0][0] = 1 - 2 * (y * y + z * z);
+	result.m[0][1] = 2 * (x * y + z * w);
+	result.m[0][2] = 2 * (x * z - y * w);
+	result.m[0][3] = 0.0f;
+	result.m[1][0] = 2 * (x * y - z * w);
+	result.m[1][1] = 1 - 2 * (x * x + z * z);
+	result.m[1][2] = 2 * (y * z + x * w);
+	result.m[1][3] = 0.0f;
+	result.m[2][0] = 2 * (x * z + y * w);
+	result.m[2][1] = 2 * (y * z - x * w);
+	result.m[2][2] = 1 - 2 * (x * x + y * y);
+	result.m[2][3] = 0.0f;
+	result.m[3][0] = 0.0f;
+	result.m[3][1] = 0.0f;
+	result.m[3][2] = 0.0f;
+	result.m[3][3] = 1.0f;
+	return result;
+}
 
 // Windowsアプリでのエントリーポイント(main関数)
 int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
@@ -446,15 +511,14 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 	char keys[256] = {0};
 	char preKeys[256] = {0};
 
-	Quaternion q1 = {2.0f, 3.0f, 4.0f, 1.0f};
-	Quaternion q2 = {1.0f, 3.0f, 5.0f, 2.0f};
-	Quaternion identity = IdentityQuaternion();
-	Quaternion conj = Conjugate(q1);
-	Quaternion inv = Inverse(q1);
-	Quaternion normal = Normalize(q1);
-	Quaternion mul1 = Multiply(q1, q2);
-	Quaternion mul2 = Multiply(q2, q1);
-	float norm = Norm(q1);
+	Quaternion rotation = MakeRotateAxisAngleQuaternion(Normalize(Vector3{1.0f, 0.4f, -0.2f}), 0.45f);
+	Vector3 pointY = {2.1f, -0.9f, 1.3f};
+	Matrix4x4 rotationMatrix = MakeRotateQuaternionToMatrix(rotation);
+	Vector3 rotateByQuaternion = RotateVector(pointY, rotation);
+	Vector3 rotateByMatrix = Transform(pointY, rotationMatrix);
+
+
+
 
 
 	// ウィンドウの×ボタンが押されるまでループ
@@ -470,21 +534,13 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 		/// ↓更新処理ここから
 		///
 		
-	    Novice::ScreenPrintf(0, 20, "%.2f  %.2f  %.2f  %.2f", identity.x, identity.y, identity.z, identity.w);
-		Novice::ScreenPrintf(0, kRowHeight * 2, "%.2f  %.2f  %.2f  %.2f", conj.x, conj.y, conj.z, conj.w);
-		Novice::ScreenPrintf(0, kRowHeight * 3, "%.2f  %.2f  %.2f  %.2f", inv.x, inv.y, inv.z, inv.w);
-		Novice::ScreenPrintf(0, kRowHeight * 4, "%.2f  %.2f  %.2f  %.2f", normal.x, normal.y,normal.z, normal.w);
-		Novice::ScreenPrintf(0, kRowHeight * 5, "%.2f  %.2f  %.2f  %.2f", mul1.x,mul1.y,mul1.z,mul1.w);
-		Novice::ScreenPrintf(0, kRowHeight * 6, "%.2f  %.2f  %.2f  %.2f", mul2.x, mul2.y, mul2.z, mul2.w);
-		Novice::ScreenPrintf(0, kRowHeight * 7, "%.2f", norm);
+		QuaternionScreenPrintf(0, kRowHeight * 0, rotation, "rotation ");
+		MatrixScreenPrintf(0, kRowHeight * 2, rotationMatrix, "rotationMatrix");
+		VectorScreenPrintf(0, kRowHeight * 6, rotateByQuaternion, "rotateByQuaternion ");
+		VectorScreenPrintf(0, kRowHeight * 7, rotateByMatrix, "rotateByMatrix ");
 
-		Novice::ScreenPrintf(300,kRowHeight * 1,": identity");
-		Novice::ScreenPrintf(300,kRowHeight * 2,": conj");
-		Novice::ScreenPrintf(300,kRowHeight * 3,": inv");
-		Novice::ScreenPrintf(300,kRowHeight * 4,": normal");
-		Novice::ScreenPrintf(300,kRowHeight * 5,": mul1");
-		Novice::ScreenPrintf(300,kRowHeight * 6,": mul2");
-		Novice::ScreenPrintf(300,kRowHeight * 7,": norm");
+
+
 
 		///
 		/// ↑更新処理ここまで
