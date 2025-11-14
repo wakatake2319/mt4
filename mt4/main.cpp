@@ -360,23 +360,33 @@ Matrix4x4 MakeIdentityMatrix() {
 Matrix4x4 DirectionToDirection(const Vector3& from, const Vector3& to) {
 	Vector3 f = Normalize(from);
 	Vector3 t = Normalize(to);
-	float cosTheta = std::clamp(Dot(f, t), -1.0f, 1.0f);
-	if (cosTheta >= 1.0f) {
-		// 同じ方向の場合、単位行列を返す
+
+	float dot = Dot(f, t);
+
+	// 並行または反対方向のケースを処理
+	if (dot > 0.9999f) {
+		// ほぼ同じ方向 → 単位行列
 		return MakeIdentityMatrix();
-	} else if (cosTheta <= -1.0f) {
-		// 逆方向の場合、任意の垂直な軸で180度回転
-		Vector3 arbitraryAxis = {1.0f, 0.0f, 0.0f};
-		if (std::abs(f.x) > 0.9f) {
-			arbitraryAxis = {0.0f, 1.0f, 0.0f};
+	} else if (dot < -0.9999f) {
+		// 真反対 → 直交する任意軸で180度回転
+		Vector3 ortho = {};
+		// fromと直交する適当なベクトルを選ぶ
+		if (fabsf(f.x) < fabsf(f.y) && fabsf(f.x) < fabsf(f.z)) {
+			ortho = {1, 0, 0};
+		} else if (fabsf(f.y) < fabsf(f.z)) {
+			ortho = {0, 1, 0};
+		} else {
+			ortho = {0, 0, 1};
 		}
-		Vector3 rotationAxis = Normalize(Cross(f, arbitraryAxis));
-		return MakeRotateMatrix(rotationAxis, static_cast<float>(M_PI));
-	} else {
-		Vector3 rotationAxis = Normalize(Cross(f, t));
-		float angle = std::acos(cosTheta);
-		return MakeRotateMatrix(rotationAxis, angle);
+		Vector3 axis = Normalize(Cross(f, ortho));
+		return MakeRotateMatrix(axis, static_cast<float>(M_PI));
 	}
+
+	// 一般の場合
+	Vector3 axis = Normalize(Cross(f, t));
+	float angle = std::acosf(dot);
+
+	return MakeRotateMatrix(axis, angle);
 }
 
 
@@ -391,7 +401,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 	char preKeys[256] = {0};
 
 	Vector3 from0 = Normalize(Vector3{1.0f, 0.7f, 0.5f});
-	Vector3 to0 = from0;
+	Vector3 to0 = -from0;
 	Vector3 from1 = Normalize (Vector3{-0.6f, 0.9f, 0.2f});
 	Vector3 to1 = Normalize(Vector3{0.4f, 0.7f, -0.5f});
 	Matrix4x4 rotateMatrix0 = 
