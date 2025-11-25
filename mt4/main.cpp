@@ -27,8 +27,20 @@ void MatrixScreenPrintf(int x, int y, const Matrix4x4& matrix, const char* label
 }
 
 void QuaternionScreenPrintf(int x, int y, const Quaternion& q, const char* label = "Q") {
+	auto Ceil2ExceptZero = [](float v) {
+		if (v <= 0.001f) {
+			return 0.00f; // 0 の場合は切り上げしない
+		}
+		return std::ceil(v * 100.0f) / 100.0f; // 第3位で切り上げ
+	};
+
+	float rx = Ceil2ExceptZero(q.x);
+	float ry = Ceil2ExceptZero(q.y);
+	float rz = Ceil2ExceptZero(q.z);
+	float rw = Ceil2ExceptZero(q.w);
+
 	char buf[128];
-	sprintf_s(buf, "%s: (%.2f, %.2f, %.2f, %.2f)", label, q.x, q.y, q.z, q.w);
+	sprintf_s(buf, "%s: (%.2f, %.2f, %.2f, %.2f)", label, rx, ry, rz, rw);
 	Novice::ScreenPrintf(x, y, buf);
 }
 
